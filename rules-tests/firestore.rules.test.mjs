@@ -330,3 +330,9 @@ test('encounters: only the campaign DM reads and writes regions, locations and s
   await assertSucceeds(deleteDoc(doc(db('dm'), 'campaigns/c1/regions/r1/locations/l1')));
   await assertSucceeds(deleteDoc(doc(db('dm'), 'campaigns/c1/regions/r1')));
 });
+
+test('encounter conditions: only the DM sets the campaign\'s current time, weather and season', async () => {
+  await assertSucceeds(updateDoc(doc(db('dm'), 'campaigns/c1'), { encounter_conditions: { time: 'night', weather: 'rain', season: 'winter' } }));
+  await assertFails(updateDoc(doc(db('alice'), 'campaigns/c1'), { encounter_conditions: { time: 'day' } }));
+  await assertFails(updateDoc(doc(db('mallory'), 'campaigns/c1'), { encounter_conditions: { time: 'day' } }));
+});

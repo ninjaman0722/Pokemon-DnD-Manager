@@ -151,4 +151,17 @@ describe('SectionEditor: habitats are a filter for finding Pokémon, the pool ho
     expect(screen.queryByRole('button', { name: /Refresh from habitats/ })).toBeNull();
     expect(screen.getByText(/can’t give every one its own row/)).toBeInTheDocument();
   });
+
+  it('conditions are optional per entry: time, weather (the shared list, homebrew too) and season are stored when set', async () => {
+    const onSave = vi.fn();
+    render(<SectionEditor section={{ ...base, entries: [{ speciesId: 'hoothoot' }, { speciesId: 'pidgey' }] }} campaign={{}} customDocs={[]}
+      weatherOptions={[{ value: 'rain', label: 'Rain' }, { value: 'hb-ashfall', label: 'Ashfall' }]} onSave={onSave} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Overrides for Hoothoot' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Time of day for Hoothoot' })).getByRole('button', { name: 'Night' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Weather for Hoothoot' })).getByRole('button', { name: 'Ashfall' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Season for Hoothoot' })).getByRole('button', { name: 'Winter' }));
+    expect(within(pool()).getByText(/Night · Ashfall · Winter/)).toBeInTheDocument();
+    const saved = await save(onSave);
+    expect(saved.entries).toEqual([{ speciesId: 'hoothoot', conditions: { time: ['night'], weather: ['hb-ashfall'], season: ['winter'] } }, { speciesId: 'pidgey' }]);
+  });
 });

@@ -52,4 +52,21 @@ describe('EncounterRunner', () => {
     expect(screen.getByTestId('encounter-confirm')).toHaveTextContent('A wild Onix');
     expect(screen.getByText(/suggested 3–6/)).toBeInTheDocument();
   });
+
+  it('Current conditions hide entries that do not fit, recompute the %, and are remembered', () => {
+    const entries = [{ speciesId: 'hoothoot', weight: 50, conditions: { time: ['night'] } }, { speciesId: 'ledyba', weight: 25, conditions: { time: ['morning', 'day'] } }, { speciesId: 'pidgey', weight: 25 }];
+    const onConditionsChange = vi.fn();
+    render(<EncounterRunner section={section({ mode: 'fixed', min: 3, max: 6 }, entries)} campaign={{ encounter_conditions: { time: 'night' } }} customDocs={[]}
+      weatherOptions={[{ value: 'rain', label: 'Rain' }, { value: 'hb-ashfall', label: 'Ashfall' }]} onConditionsChange={onConditionsChange} onStart={vi.fn()} onClose={() => {}} />);
+    const rows = () => within(screen.getByRole('table', { name: 'Encounter table' })).getAllByRole('row').map(r => r.getAttribute('aria-label'));
+    expect(screen.getByLabelText('Time of day')).toHaveValue('night');
+    expect(rows()).toEqual(['01–67 Hoothoot 67%', '68–00 Pidgey 33%']);
+    expect(screen.getByText(/1 Pokémon hidden/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Time of day'), { target: { value: 'day' } });
+    expect(rows()).toEqual(['01–50 Ledyba 50%', '51–00 Pidgey 50%']);
+    expect(onConditionsChange).toHaveBeenLastCalledWith({ time: 'day' });
+    expect(within(screen.getByLabelText('Weather')).getByRole('option', { name: 'Ashfall' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Time of day'), { target: { value: '' } });
+    expect(rows()).toHaveLength(3);
+  });
 });

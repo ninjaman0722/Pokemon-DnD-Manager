@@ -11,8 +11,8 @@ import { banOf } from '../../../utils/policy';
 import { displayName } from '../../../utils/slug';
 import { buildRoster, GENERATIONS, REGIONAL_DEXES, type RosterSpecies } from '../../../utils/roster';
 import {
-  METHODS, RARITIES, campaignHabitatsOf, defaultRarityOf, encounterTable, findCandidates, savedEntries, shareLabel, spriteUrlOf,
-  type EncounterCustomDoc, type EncounterEntry, type EncounterSection, type LevelMode, type Rarity,
+  METHODS, RARITIES, SEASONS, TIMES_OF_DAY, campaignHabitatsOf, conditionsLabel, defaultRarityOf, encounterTable, findCandidates, savedEntries, shareLabel, spriteUrlOf,
+  type EncounterCustomDoc, type EncounterEntry, type EncounterSection, type EntryConditions, type LevelMode, type Rarity,
 } from '../../../utils/encounters';
 import { showConfirm } from '../../../store/zustand/useDialogStore';
 import { Modal } from '../../atoms/Modal';
@@ -35,7 +35,22 @@ interface Props {
   customDocs: EncounterCustomDoc[];
   onSave: (next: EncounterSection) => Promise<void> | void;
   onClose: () => void;
+  /** The weather list for entry conditions (useWeatherOptions) */
+  weatherOptions?: { value: string; label: string }[];
 }
+
+/** One condition's toggles (none ticked = any). */
+const ConditionToggles: React.FC<{ title: string; name: string; options: { id: string; label: string }[]; value: string[] | undefined; onChange: (next: string[]) => void }> = ({ title, name, options, value = [], onChange }) => (
+  <div>
+    <Typography component="span" className={fieldLabel}>{title} {value.length ? '' : '(any)'}</Typography>
+    <div className="flex flex-wrap gap-1" role="group" aria-label={`${title} for ${name}`}>
+      {options.map(o => {
+        const on = value.includes(o.id);
+        return <Button key={o.id} variant="action" size="sm" selected={on} aria-pressed={on} onClick={() => onChange(on ? value.filter(v => v !== o.id) : [...value, o.id])}>{o.label}</Button>;
+      })}
+    </div>
+  </div>
+);
 
 const PAGE = 40;
 /** 'Add all shown' asks first above this many */
@@ -44,7 +59,9 @@ const label = (id: string) => displayName(id);
 const rarityLabel = (r: Rarity) => RARITIES.find(x => x.id === r)?.label;
 const fieldLabel = 'text-meta text-[var(--text-subtle)] mb-1 block';
 
-export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, onSave, onClose }) => {
+export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, onSave, onClose, weatherOptions = [] }) => {
+  const weatherLabel = (id: string) => weatherOptions.find(w => w.value === id)?.label || displayName(id);
+  const weatherChoices = weatherOptions.map(w => ({ id: w.value, label: w.label }));
   const [habitats, setHabitats] = useState<Habitat[]>(section.habitats || []);
   const [gen, setGen] = useState('');
   const [dex, setDex] = useState('');
@@ -231,6 +248,7 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
                         {e.weight !== undefined ? `Weight ${e.weight}` : rarityLabel(own)}
                         {e.rarity || e.weight !== undefined ? ' (override)' : ''}
                         {e.levelMin !== undefined ? ` · ${offset ? 'offset' : 'Lv'} ${e.levelMin}..${e.levelMax ?? e.levelMin}` : ''}
+                        {conditionsLabel(e.conditions, weatherLabel) ? ` · ${conditionsLabel(e.conditions, weatherLabel)}` : ''}
                       </Typography>
                       {wildBanned(e.speciesId) && <div className="flex flex-wrap gap-1 mt-1"><Tag title="Wild-banned in this campaign">Hidden</Tag></div>}
                     </div>
@@ -273,6 +291,12 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
                             <NumberInput aria-label={`Highest level for ${name}`} min={offset ? -99 : 1} max={100} value={e.levelMax ?? e.levelMin} onChange={v => patch(e.speciesId, { levelMax: v })} className="tabular-nums" />
                           </>
                         ) : <Typography component="span" className="text-meta text-[var(--text-subtle)] pb-3">Own level range (else the section’s)</Typography>}
+                      </div>
+                      <div className="sm:col-span-4 grid gap-2 sm:grid-cols-3">
+                        {([['time', 'Time of day', TIMES_OF_DAY], ['weather', 'Weather', weatherChoices], ['season', 'Season', SEASONS]] as const).map(([key, title, options]) => (
+                          <ConditionToggles key={key} title={title} name={name} options={options as { id: string; label: string }[]} value={e.conditions?.[key] as string[] | undefined}
+                            onChange={next => patch(e.speciesId, { conditions: { ...e.conditions, [key]: next } as EntryConditions })} />
+                        ))}
                       </div>
                     </div>
                   )}

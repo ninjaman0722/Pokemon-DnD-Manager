@@ -12,7 +12,8 @@ import {
   createLocation, createRegion, deleteLocation, deleteRegion, reorder, updateLocation, updateRegion,
 } from '../firebase/encounters';
 import { encounterDiscoveryWrites, locationSummary, moveInList, newSection, type WildPick, type EncounterCustomDoc, type EncounterLocation, type EncounterRegion, type EncounterSection } from '../utils/encounters';
-import { getCustomList, updateTrainer } from '../firebase/db';
+import { getCustomList, updateCampaign, updateTrainer } from '../firebase/db';
+import { useWeatherOptions } from '../hooks/useWeatherOptions';
 import { EncounterRunner } from '../components/organisms/encounters/EncounterRunner';
 import { SectionEditor } from '../components/organisms/encounters/SectionEditor';
 import { PageHeader, SectionHeader } from '../components/molecules/PageHeader';
@@ -90,6 +91,7 @@ const Encounters: React.FC = () => {
     if (campaignId) getCustomList(campaignId, 'pokemon').then(l => setCustomDocs((l || []) as EncounterCustomDoc[])).catch(() => setCustomDocs([]));
   }, [campaignId]);
 
+  const weatherOptions = useWeatherOptions(campaignId);
   const fail = (what: string) => (err: unknown) => { console.error(what, err); showAlert(`Couldn’t ${what}. ${(err as Error)?.message || ''}`, 'Encounters'); };
 
   // Regions
@@ -199,11 +201,12 @@ const Encounters: React.FC = () => {
       <BulbapediaCredit className="mt-4" />
 
       {editingSection && (
-        <SectionEditor key={editingSection.id} section={editingSection} campaign={campaign as Record<string, unknown> | null} customDocs={customDocs}
+        <SectionEditor key={editingSection.id} section={editingSection} campaign={campaign as Record<string, unknown> | null} customDocs={customDocs} weatherOptions={weatherOptions}
           onSave={(next) => writeSections(sections.map(x => (x.id === next.id ? next : x)))} onClose={() => setEditing(null)} />
       )}
       {runningSection && (
-        <EncounterRunner key={runningSection.id} section={runningSection} campaign={campaign as Record<string, unknown> | null} customDocs={customDocs}
+        <EncounterRunner key={runningSection.id} section={runningSection} campaign={campaign as Record<string, unknown> | null} customDocs={customDocs} weatherOptions={weatherOptions}
+          onConditionsChange={c => updateCampaign(campaignId, { encounter_conditions: c } as any).catch(fail('remember the conditions'))}
           onStart={startBattle} onClose={() => setRunning(null)} />
       )}
     </main>

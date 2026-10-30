@@ -25,7 +25,8 @@ vi.mock('../../hooks/useFirebaseCollection', () => ({
 }));
 vi.mock('../../store/zustand/useAuthStore', () => ({ useAuthStore: (sel: any) => sel({ user: mockUser }) }));
 vi.mock('../../firebase/encounters', () => fns);
-vi.mock('../../firebase/db', () => ({ getCustomList: vi.fn(async () => []), updateTrainer: (...args: any[]) => { calls.push(['updateTrainer', ...args]); return Promise.resolve(); } }));
+vi.mock('../../hooks/useWeatherOptions', () => ({ useWeatherOptions: () => [{ value: 'rain', label: 'Rain' }] }));
+vi.mock('../../firebase/db', () => ({ getCustomList: vi.fn(async () => []), updateCampaign: (...args: any[]) => { calls.push(['updateCampaign', ...args]); return Promise.resolve(); }, updateTrainer: (...args: any[]) => { calls.push(['updateTrainer', ...args]); return Promise.resolve(); } }));
 
 const SetupProbe = () => <div data-testid="setup">{JSON.stringify(useLocation().state)}</div>;
 const renderPage = () => render(

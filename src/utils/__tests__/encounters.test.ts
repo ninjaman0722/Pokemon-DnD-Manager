@@ -3,6 +3,7 @@ import {
   DEFAULT_RARITY_WEIGHTS, rarityWeightsOf, normaliseRarity, rarityFromCatchRate, defaultRarityOf, campaignHabitatsOf,
   findCandidates, savedEntries, entryWeight, encounterTable, rangeLabel, rowForRoll, defaultSectionLevels,
   suggestedLevels, locationSummary, moveInList, normaliseHabitats, wildCandidateIds, shareLabel, encounterDiscoveryWrites,
+  entryFits, currentConditionsOf, conditionsLabel,
 } from '../encounters';
 import { habitatsOf } from '../../engine/habitats';
 import { buildRoster } from '../roster';
@@ -159,5 +160,46 @@ describe('encounters: lists', () => {
   it('moves an item up or down, ignoring the ends', () => {
     expect(moveInList(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
     expect(moveInList(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
+  });
+});
+
+describe('encounters: conditions (phase 4)', () => {
+  const hoothoot = { speciesId: 'hoothoot', conditions: { time: ['night' as const] } };
+  const ledyba = { speciesId: 'ledyba', conditions: { time: ['morning' as const, 'day' as const] } };
+  const pidgey = { speciesId: 'pidgey' };
+  const psyduck = { speciesId: 'psyduck', conditions: { weather: ['rain'], season: ['spring' as const, 'summer' as const] } };
+
+  it('an entry without conditions always fits; an unset current condition hides nothing', () => {
+    expect(entryFits(pidgey, { time: 'night', weather: 'sun', season: 'winter' })).toBe(true);
+    expect(entryFits(hoothoot, {})).toBe(true);
+    expect(entryFits(psyduck, { time: 'night' })).toBe(true);
+  });
+
+  it('each listed condition must include the current value', () => {
+    expect(entryFits(hoothoot, { time: 'night' })).toBe(true);
+    expect(entryFits(hoothoot, { time: 'day' })).toBe(false);
+    expect(entryFits(ledyba, { time: 'morning' })).toBe(true);
+    expect(entryFits(psyduck, { weather: 'rain', season: 'summer' })).toBe(true);
+    expect(entryFits(psyduck, { weather: 'rain', season: 'winter' })).toBe(false);
+    expect(entryFits(psyduck, { weather: 'hb-ashfall' })).toBe(false);
+  });
+
+  it('hidden entries leave the table, and the % and d100 ranges recompute over the rest', () => {
+    const entries = [{ ...hoothoot, weight: 50 }, { ...ledyba, weight: 25 }, { ...pidgey, weight: 25 }];
+    const night = encounterTable(entries.filter(e => entryFits(e, { time: 'night' })), null);
+    expect(night.map(r => [r.entry.speciesId, r.percent, rangeLabel(r)])).toEqual([['hoothoot', 67, '01–67'], ['pidgey', 33, '68–00']]);
+    const day = encounterTable(entries.filter(e => entryFits(e, { time: 'day' })), null);
+    expect(day.map(r => [r.entry.speciesId, r.percent])).toEqual([['ledyba', 50], ['pidgey', 50]]);
+  });
+
+  it('the campaign remembers the current conditions (only known keys)', () => {
+    expect(currentConditionsOf({ encounter_conditions: { time: 'night', weather: 'rain', junk: 'x', season: '' } })).toEqual({ time: 'night', weather: 'rain' });
+    expect(currentConditionsOf(null)).toEqual({});
+  });
+
+  it('saving drops empty condition lists; the label names what is set', () => {
+    expect(savedEntries([{ speciesId: 'a', conditions: { time: [], weather: [] } }])).toEqual([{ speciesId: 'a' }]);
+    expect(savedEntries([{ speciesId: 'a', conditions: { time: ['night'], season: [] } }])).toEqual([{ speciesId: 'a', conditions: { time: ['night'] } }]);
+    expect(conditionsLabel(psyduck.conditions, id => (id === 'rain' ? 'Rain' : id))).toBe('Rain · Spring/Summer');
   });
 });

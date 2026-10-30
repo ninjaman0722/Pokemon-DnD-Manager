@@ -8,8 +8,8 @@ import { banOf } from '../../../utils/policy';
 import { displayName } from '../../../utils/slug';
 import { rankedMatches } from '../../../utils/search';
 import {
-  encounterTable, entryWeight, rangeLabel, rowForRoll, spriteUrlOf, suggestedLevels, wildCandidateIds,
-  type EncounterCustomDoc, type EncounterEntry, type EncounterSection, type WildPick,
+  SEASONS, TIMES_OF_DAY, currentConditionsOf, encounterTable, entryFits, entryWeight, rangeLabel, rowForRoll, spriteUrlOf, suggestedLevels, wildCandidateIds,
+  type CurrentConditions, type EncounterCustomDoc, type EncounterEntry, type EncounterSection, type WildPick,
 } from '../../../utils/encounters';
 import { levellingOf } from '../../../utils/levelling';
 import { Modal } from '../../atoms/Modal';
@@ -18,6 +18,7 @@ import { Card } from '../../atoms/Card';
 import { Checkbox } from '../../atoms/Checkbox';
 import { Input } from '../../atoms/Input';
 import { NumberInput } from '../../atoms/NumberInput';
+import { Select } from '../../atoms/Select';
 import { Typography } from '../../atoms/Typography';
 import { Tag } from '../../atoms/Tag';
 import { Sprite } from '../../atoms/PokemonSprite';
@@ -30,17 +31,46 @@ interface Props {
   customDocs: EncounterCustomDoc[];
   onStart: (pick: WildPick) => Promise<void> | void;
   onClose: () => void;
+  /** The weather list (useWeatherOptions: the app's weathers + the campaign's homebrew ones) */
+  weatherOptions?: { value: string; label: string }[];
+  /** Remember the current conditions on the campaign (`encounter_conditions`) */
+  onConditionsChange?: (next: CurrentConditions) => void;
 }
+
+/** 'Current conditions': time, weather and season. Entries that don't fit are hidden from the table. */
+export const ConditionsBar: React.FC<{ value: CurrentConditions; weatherOptions: { value: string; label: string }[]; onChange: (next: CurrentConditions) => void; hidden?: number }> = ({ value, weatherOptions, onChange, hidden }) => (
+  <Card variant="well" padding="sm" className="flex flex-col gap-2" aria-label="Current conditions" role="group">
+    <Typography component="span" className="text-meta font-semibold text-[var(--text-core)]">Current conditions</Typography>
+    <div className="grid gap-2 grid-cols-1 sm:grid-cols-3">
+      <Select aria-label="Time of day" value={value.time || ''} onChange={e => onChange({ ...value, time: e.target.value as CurrentConditions['time'] })}>
+        <option value="">Any time</option>
+        {TIMES_OF_DAY.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+      </Select>
+      <Select aria-label="Weather" value={value.weather || ''} onChange={e => onChange({ ...value, weather: e.target.value })}>
+        <option value="">Any weather</option>
+        {weatherOptions.map(w => <option key={w.value} value={w.value}>{w.label}</option>)}
+      </Select>
+      <Select aria-label="Season" value={value.season || ''} onChange={e => onChange({ ...value, season: e.target.value as CurrentConditions['season'] })}>
+        <option value="">Any season</option>
+        {SEASONS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+      </Select>
+    </div>
+    {!!hidden && <Typography component="span" className="text-meta text-[var(--text-subtle)]">{hidden} Pokémon hidden: they don’t appear in these conditions.</Typography>}
+  </Card>
+);
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
-export const EncounterRunner: React.FC<Props> = ({ section, campaign, customDocs, onStart, onClose }) => {
+export const EncounterRunner: React.FC<Props> = ({ section, campaign, customDocs, onStart, onClose, weatherOptions = [], onConditionsChange }) => {
+  const [now, setNow] = useState<CurrentConditions>(() => currentConditionsOf(campaign));
+  const changeConditions = (next: CurrentConditions) => { setNow(next); onConditionsChange?.(next); };
+  const fitting = useMemo(() => (section.entries || []).filter(e => entryFits(e, now)), [section, now]);
   // Most likely first, so the d100 ranges run from the common end
   const rows = useMemo(() => {
-    const sorted = [...(section.entries || [])].sort((a, b) => entryWeight(b, campaign, customDocs) - entryWeight(a, campaign, customDocs));
+    const sorted = [...fitting].sort((a, b) => entryWeight(b, campaign, customDocs) - entryWeight(a, campaign, customDocs));
     return encounterTable(sorted, campaign, customDocs);
-  }, [section, campaign, customDocs]);
+  }, [fitting, campaign, customDocs]);
   const [roll, setRoll] = useState(0);
   const rolled = roll ? rowForRoll(rows, roll) : undefined;
   const [picking, setPicking] = useState(false);
@@ -79,6 +109,7 @@ export const EncounterRunner: React.FC<Props> = ({ section, campaign, customDocs
           <Typography component="p" className="text-body text-[var(--text-subtle)]">
             Roll a d100 and click the row it lands on. Levels come from the section: {rule}.
           </Typography>
+          <ConditionsBar value={now} weatherOptions={weatherOptions} onChange={changeConditions} hidden={(section.entries || []).length - fitting.length} />
           <div className="flex items-center gap-2">
             <Typography component="span" className="text-meta text-[var(--text-subtle)]">Rolled</Typography>
             <div className="w-24"><NumberInput aria-label="d100 roll" min={0} max={100} value={roll} onChange={setRoll} className="tabular-nums" /></div>
@@ -103,7 +134,7 @@ export const EncounterRunner: React.FC<Props> = ({ section, campaign, customDocs
                 </Button>
               );
             })}
-            {!rows.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">This section has no Pokémon with a weight above 0.</Typography></Card>}
+            {!rows.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">{fitting.length ? 'This section has no Pokémon with a weight above 0.' : 'No Pokémon in this section appear in these conditions.'}</Typography></Card>}
           </div>
           {!picking ? (
             <Button variant="action" onClick={() => setPicking(true)}><Search size={16} /> Pick another</Button>

@@ -37,6 +37,55 @@ export interface EncounterEntry {
   levelMax?: number;
   /** Legacy (before the pool held only what the DM adds): marked an entry added from outside the habitats */
   outside?: boolean;
+  /** Optional: when this entry can appear (DESIGN.md §3). Unset or empty = any. */
+  conditions?: EntryConditions;
+}
+
+/** Times of day (Gen IV+ morning/day/evening/night; DESIGN.md §3 conditions). */
+export type TimeOfDay = 'morning' | 'day' | 'evening' | 'night';
+export const TIMES_OF_DAY: { id: TimeOfDay; label: string }[] = [
+  { id: 'morning', label: 'Morning' }, { id: 'day', label: 'Day' }, { id: 'evening', label: 'Evening' }, { id: 'night', label: 'Night' },
+];
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+export const SEASONS: { id: Season; label: string }[] = [
+  { id: 'spring', label: 'Spring' }, { id: 'summer', label: 'Summer' }, { id: 'autumn', label: 'Autumn' }, { id: 'winter', label: 'Winter' },
+];
+/** An entry's conditions: each list is the values it appears in (weather = the app's weather ids, homebrew 'hb-…' too). */
+export interface EntryConditions { time?: TimeOfDay[]; weather?: string[]; season?: Season[] }
+/** The DM's current conditions (campaign `encounter_conditions`); an unset one hides nothing. */
+export interface CurrentConditions { time?: TimeOfDay | ''; weather?: string; season?: Season | '' }
+type CondKey = keyof EntryConditions;
+const COND_KEYS: CondKey[] = ['time', 'weather', 'season'];
+
+/** The campaign's remembered current conditions (only known keys, strings). */
+export function currentConditionsOf(campaign: Campaign): CurrentConditions {
+  const c = (campaign?.encounter_conditions || {}) as Record<string, unknown>;
+  return Object.fromEntries(COND_KEYS.filter(k => typeof c[k] === 'string' && c[k]).map(k => [k, c[k]])) as CurrentConditions;
+}
+
+/** Does an entry fit the current conditions? Each condition the entry lists must include the current value, when one is set. */
+export function entryFits(e: EncounterEntry, now: CurrentConditions): boolean {
+  return COND_KEYS.every(k => {
+    const want = e.conditions?.[k] as string[] | undefined;
+    const cur = now[k];
+    return !want?.length || !cur || want.includes(cur);
+  });
+}
+
+/** An entry's conditions without empty lists (undefined when none are set), for saving. */
+export function cleanConditions(c: EntryConditions | undefined): EntryConditions | undefined {
+  const out = Object.fromEntries(COND_KEYS.filter(k => c?.[k]?.length).map(k => [k, c![k]])) as EntryConditions;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** A short label for an entry's conditions ('Night · Rain'), or '' when it has none. */
+export function conditionsLabel(c: EntryConditions | undefined, weatherLabel: (id: string) => string = id => id): string {
+  const name = (list: { id: string; label: string }[], id: string) => list.find(x => x.id === id)?.label || id;
+  return [
+    (c?.time || []).map(t => name(TIMES_OF_DAY, t)).join('/'),
+    (c?.weather || []).map(weatherLabel).join('/'),
+    (c?.season || []).map(t => name(SEASONS, t)).join('/'),
+  ].filter(Boolean).join(' · ');
 }
 export interface EncounterSection {
   id: string;
@@ -167,7 +216,7 @@ export function wildCandidateIds(customDocs: EncounterCustomDoc[] = []): string[
 
 /** What a section stores: its entries without unset fields (Firestore refuses undefined). */
 export function savedEntries(entries: EncounterEntry[]): EncounterEntry[] {
-  return entries.map(e => JSON.parse(JSON.stringify(e)));
+  return entries.map(e => JSON.parse(JSON.stringify({ ...e, conditions: cleanConditions(e.conditions) })));
 }
 
 /**

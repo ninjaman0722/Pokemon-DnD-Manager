@@ -1,10 +1,9 @@
 import { useState, useMemo } from 'react';
 import { useFirebaseCollection } from './useFirebaseCollection';
 import { useFirebaseSync } from './useFirebaseSync';
-import { useDynamicList } from './useDynamicList';
-import { displayName, isHomebrewId } from '../utils/slug';
 import type { TrainerCategory, Trainer, PokemonInstance, Campaign } from '../schema';
-import { DEFAULT_TIME_OPTIONS, DEFAULT_WEATHER_OPTIONS } from '../constants/trainer';
+import { DEFAULT_TIME_OPTIONS } from '../constants/trainer';
+import { useWeatherOptions } from './useWeatherOptions';
 import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogStore';
 import { bagSettingsOf, startingMoneyOf, bagStateOf, diffBag, isEmptyDelta } from '../utils/bagMoney';
 import { commitBagChange } from '../firebase/bagLog';
@@ -45,7 +44,6 @@ export const useTrainerManager = (campaignId: string) => {
   );
 
   // The campaign's custom weather (custom_environments docs of type 'weather'), live.
-  const weatherIds = useDynamicList('weather', campaignId);
 
   const displayCategories = useMemo(() => {
     const categories = [...rawCategories].sort((a, b) => a.order - b.order);
@@ -62,11 +60,7 @@ export const useTrainerManager = (campaignId: string) => {
       .filter((p): p is PokemonInstance => p !== undefined);
   }, [selectedTrainer, pokemonInstances]);
 
-  // The overworld weathers (their values feed evolution checks), then the campaign's custom ones by name.
-  const availableWeatherOptions = useMemo(() => [
-    ...DEFAULT_WEATHER_OPTIONS,
-    ...weatherIds.filter(isHomebrewId).map(id => ({ value: id, label: displayName(id) })),
-  ], [weatherIds]);
+  const availableWeatherOptions = useWeatherOptions(campaignId);
 
   const toggleCategory = (categoryId: string) => {
     setExpandedCategories(prev => ({
