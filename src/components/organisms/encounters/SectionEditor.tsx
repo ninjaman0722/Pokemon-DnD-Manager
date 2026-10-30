@@ -246,6 +246,7 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
                       <Typography component="span" className="block truncate text-body font-semibold text-[var(--text-core)]">{name}</Typography>
                       <Typography component="span" className="block text-meta text-[var(--text-subtle)]">
                         {e.weight !== undefined ? `Weight ${e.weight}` : rarityLabel(own)}
+                        {e.timeWeights ? ` (${Object.entries(e.timeWeights).map(([t, w]) => `${t} ${w}`).join(', ')})` : ''}
                         {e.rarity || e.weight !== undefined ? ' (override)' : ''}
                         {e.levelMin !== undefined ? ` · ${offset ? 'offset' : 'Lv'} ${e.levelMin}..${e.levelMax ?? e.levelMin}` : ''}
                         {conditionsLabel(e.conditions, weatherLabel) ? ` · ${conditionsLabel(e.conditions, weatherLabel)}` : ''}
@@ -279,7 +280,7 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
                       {e.weight !== undefined && (
                         <div>
                           <Typography component="span" className={fieldLabel}>Weight</Typography>
-                          <NumberInput aria-label={`Weight for ${name}`} min={0} max={1000} value={e.weight} onChange={v => patch(e.speciesId, { weight: v })} className="tabular-nums" />
+                          <NumberInput aria-label={`Weight for ${name}`} min={0} max={1000} value={e.weight} onChange={v => patch(e.speciesId, { weight: v, timeWeights: undefined })} className="tabular-nums" />
                         </div>
                       )}
                       <div className="flex items-end gap-2 sm:col-span-2">

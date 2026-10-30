@@ -2,20 +2,22 @@
 // filtered table of species. Route: /dm/encounters?campaignId=…. DM only (firestore.rules); the app never rolls.
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Dices, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Dices, Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Campaign, Trainer } from '../schema';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogStore';
 import {
-  createLocation, createRegion, deleteLocation, deleteRegion, reorder, updateLocation, updateRegion,
+  createLocation, createRegion, createRegionWithLocations, deleteLocation, deleteRegion, reorder, updateLocation, updateRegion,
 } from '../firebase/encounters';
 import { encounterDiscoveryWrites, locationSummary, moveInList, newSection, type WildPick, type EncounterCustomDoc, type EncounterLocation, type EncounterRegion, type EncounterSection } from '../utils/encounters';
 import { getCustomList, updateCampaign, updateTrainer } from '../firebase/db';
 import { useWeatherOptions } from '../hooks/useWeatherOptions';
 import { EncounterRunner } from '../components/organisms/encounters/EncounterRunner';
 import { SectionEditor } from '../components/organisms/encounters/SectionEditor';
+import { ImportRegionDialog } from '../components/organisms/encounters/ImportRegionDialog';
+import { importedRegion, loadRegionData } from '../utils/regionImport';
 import { PageHeader, SectionHeader } from '../components/molecules/PageHeader';
 import { BulbapediaCredit } from '../components/molecules/BulbapediaCredit';
 import { Card } from '../components/atoms/Card';
@@ -100,6 +102,12 @@ const Encounters: React.FC = () => {
     const id = await createRegion(campaignId, name, regions.length).catch(fail('create the region'));
     if (id) setRegionId(id);
   };
+  const [importing, setImporting] = useState(false);
+  const importRegion = async (game: string) => {
+    const r = importedRegion(await loadRegionData(game), campaign as Record<string, unknown> | null);
+    const id = await createRegionWithLocations(campaignId, r.name, regions.length, r.locations, { source: { game } }).catch(fail('import the region'));
+    if (id) { setRegionId(id); setLocationId(''); }
+  };
   const removeRegion = async (r: EncounterRegion) => {
     const locs = r.id === region?.id ? locations : null;
     const nSections = (locs || []).reduce((n, l) => n + (l.sections?.length || 0), 0);
@@ -149,7 +157,10 @@ const Encounters: React.FC = () => {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card variant="panel" padding="md" className="min-w-0">
           <SectionHeader title="Regions" count={regions.length} divider
-            actions={<Button variant="action" size="sm" onClick={addRegion}><Plus size={16} /> Region</Button>} />
+            actions={<div className="flex flex-wrap gap-2 justify-end">
+              <Button variant="action" size="sm" onClick={() => setImporting(true)}><Download size={16} /> Import region</Button>
+              <Button variant="action" size="sm" onClick={addRegion}><Plus size={16} /> Region</Button>
+            </div>} />
           <div className="flex flex-col gap-2">
             {regions.map((r, i) => (
               <ListRow key={r.id} label={r.name} selected={r.id === region?.id} onSelect={() => { setRegionId(r.id); setLocationId(''); }}
@@ -204,6 +215,7 @@ const Encounters: React.FC = () => {
         <SectionEditor key={editingSection.id} section={editingSection} campaign={campaign as Record<string, unknown> | null} customDocs={customDocs} weatherOptions={weatherOptions}
           onSave={(next) => writeSections(sections.map(x => (x.id === next.id ? next : x)))} onClose={() => setEditing(null)} />
       )}
+      {importing && <ImportRegionDialog campaign={campaign as Record<string, unknown> | null} onImport={importRegion} onClose={() => setImporting(false)} />}
       {runningSection && (
         <EncounterRunner key={runningSection.id} section={runningSection} campaign={campaign as Record<string, unknown> | null} customDocs={customDocs} weatherOptions={weatherOptions}
           onConditionsChange={c => updateCampaign(campaignId, { encounter_conditions: c } as any).catch(fail('remember the conditions'))}

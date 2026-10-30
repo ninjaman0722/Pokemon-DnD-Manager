@@ -39,6 +39,8 @@ export interface EncounterEntry {
   outside?: boolean;
   /** Optional: when this entry can appear (DESIGN.md §3). Unset or empty = any. */
   conditions?: EntryConditions;
+  /** Optional: its weight per time of day (imported regions whose rates change with the time); `weight` otherwise */
+  timeWeights?: Partial<Record<TimeOfDay, number>>;
 }
 
 /** Times of day (Gen IV+ morning/day/evening/night; DESIGN.md §3 conditions). */
@@ -255,8 +257,10 @@ export function findCandidates(lines: RosterLine[], f: CandidateFilter, campaign
     && (!want.size || campaignHabitatsOf(s.id, campaign, customDocs).some(h => want.has(h))));
 }
 
-/** An entry's weight: its own, else its rarity's (the entry's override, else the species' campaign rarity). */
-export function entryWeight(e: EncounterEntry, campaign: Campaign, customDocs: EncounterCustomDoc[] = []): number {
+/** An entry's weight: its weight for the current time of day (timeWeights), else its own, else its rarity's (the entry's override, else the species' campaign rarity). */
+export function entryWeight(e: EncounterEntry, campaign: Campaign, customDocs: EncounterCustomDoc[] = [], now: CurrentConditions = {}): number {
+  const timed = now.time ? e.timeWeights?.[now.time] : undefined;
+  if (timed !== undefined && Number.isFinite(Number(timed))) return Math.max(0, Number(timed));
   if (e.weight !== undefined && e.weight !== null && Number.isFinite(Number(e.weight))) return Math.max(0, Number(e.weight));
   return rarityWeightsOf(campaign)[normaliseRarity(e.rarity) || defaultRarityOf(e.speciesId, campaign, customDocs)];
 }
@@ -269,8 +273,8 @@ export interface TableRow { entry: EncounterEntry; weight: number; percent: numb
  * taken from the largest row, so everything listed can come up. Weight-0 entries are left out. Over 100 entries, the
  * smallest beyond 100 get percent 0 and no range (from = to = 0).
  */
-export function encounterTable(entries: EncounterEntry[], campaign: Campaign, customDocs: EncounterCustomDoc[] = []): TableRow[] {
-  const weighted = entries.map(entry => ({ entry, weight: entryWeight(entry, campaign, customDocs) })).filter(r => r.weight > 0);
+export function encounterTable(entries: EncounterEntry[], campaign: Campaign, customDocs: EncounterCustomDoc[] = [], now: CurrentConditions = {}): TableRow[] {
+  const weighted = entries.map(entry => ({ entry, weight: entryWeight(entry, campaign, customDocs, now) })).filter(r => r.weight > 0);
   const total = weighted.reduce((s, r) => s + r.weight, 0);
   if (!total) return [];
   const exact = weighted.map(r => (r.weight / total) * 100);

@@ -1,0 +1,29 @@
+{
+ "_meta": {
+  "licence": "CC BY-NC-SA 2.5",
+  "attribution": "Encounter tables from Bulbapedia (https://bulbapedia.bulbagarden.net), licensed under CC BY-NC-SA 2.5."
+ },
+ "games": [
+  {
+   "game": "firered",
+   "label": "FireRed",
+   "region": "Kanto",
+   "gen": 3,
+   "locations": 69
+  },
+  {
+   "game": "platinum",
+   "label": "Platinum",
+   "region": "Sinnoh",
+   "gen": 4,
+   "locations": 63
+  },
+  {
+   "game": "scarlet",
+   "label": "Scarlet",
+   "region": "Paldea",
+   "gen": 9,
+   "locations": 31
+  }
+ ]
+}

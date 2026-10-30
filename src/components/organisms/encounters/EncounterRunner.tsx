@@ -68,9 +68,9 @@ export const EncounterRunner: React.FC<Props> = ({ section, campaign, customDocs
   const fitting = useMemo(() => (section.entries || []).filter(e => entryFits(e, now)), [section, now]);
   // Most likely first, so the d100 ranges run from the common end
   const rows = useMemo(() => {
-    const sorted = [...fitting].sort((a, b) => entryWeight(b, campaign, customDocs) - entryWeight(a, campaign, customDocs));
-    return encounterTable(sorted, campaign, customDocs);
-  }, [fitting, campaign, customDocs]);
+    const sorted = [...fitting].sort((a, b) => entryWeight(b, campaign, customDocs, now) - entryWeight(a, campaign, customDocs, now));
+    return encounterTable(sorted, campaign, customDocs, now);
+  }, [fitting, campaign, customDocs, now]);
   const [roll, setRoll] = useState(0);
   const rolled = roll ? rowForRoll(rows, roll) : undefined;
   const [picking, setPicking] = useState(false);

@@ -14,7 +14,7 @@ const { calls, fns } = vi.hoisted(() => {
   const rec = (name: string) => async (...args: any[]) => { calls.push([name, ...args]); return `${name}-id`; };
   const fns = {
     createRegion: rec('createRegion'), updateRegion: rec('updateRegion'), deleteRegion: rec('deleteRegion'),
-    createLocation: rec('createLocation'), updateLocation: rec('updateLocation'), deleteLocation: rec('deleteLocation'), reorder: rec('reorder'),
+    createLocation: rec('createLocation'), updateLocation: rec('updateLocation'), deleteLocation: rec('deleteLocation'), reorder: rec('reorder'), createRegionWithLocations: rec('createRegionWithLocations'),
   };
   return { calls, fns };
 });
@@ -148,5 +148,17 @@ describe('Encounters page', () => {
     mockUser.uid = 'player';
     renderPage();
     expect(screen.getByText('Only this campaign’s DM can see its encounters.')).toBeInTheDocument();
+  });
+
+  it('Import region builds a region from the picked game\'s built-in Bulbapedia tables', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /Import region/ }));
+    fireEvent.change(screen.getByLabelText('Game'), { target: { value: 'platinum' } });
+    fireEvent.click(screen.getByRole('button', { name: /Import Sinnoh/ }));
+    await waitFor(() => expect(calls.some(c => c[0] === 'createRegionWithLocations')).toBe(true));
+    const [, cid, name, order, locs, extra] = calls.find(c => c[0] === 'createRegionWithLocations');
+    expect([cid, name, order, extra]).toEqual(['c1', 'Sinnoh (Platinum)', 2, { source: { game: 'platinum' } }]);
+    const r201 = locs.find((l: any) => l.name === 'Sinnoh Route 201');
+    expect(r201.sections[0]).toMatchObject({ name: 'Grass', method: 'walk', levels: { mode: 'fixed', min: 2, max: 4 } });
   });
 });

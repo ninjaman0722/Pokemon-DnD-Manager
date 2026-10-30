@@ -47,3 +47,16 @@ export async function reorder(campaignId: string, ids: string[], regionId?: stri
   ids.forEach((id, order) => batch.update(regionId ? locationDoc(campaignId, regionId, id) : regionDoc(campaignId, id), { order }));
   await batch.commit();
 }
+
+/** A whole region at once (Import region, Start from template): the region doc and every location, in batches. */
+export async function createRegionWithLocations(campaignId: string, name: string, order: number,
+  locations: { name: string; order: number; sections: EncounterSection[] }[], extra: Record<string, unknown> = {}): Promise<string> {
+  const ref = doc(regionsCol(campaignId));
+  await setDoc(ref, { name, order, ...extra });
+  for (let i = 0; i < locations.length; i += 400) {
+    const batch = writeBatch(db);
+    locations.slice(i, i + 400).forEach(l => batch.set(doc(locationsCol(campaignId, ref.id)), JSON.parse(JSON.stringify(l))));
+    await batch.commit();
+  }
+  return ref.id;
+}
