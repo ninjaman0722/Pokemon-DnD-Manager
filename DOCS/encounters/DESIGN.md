@@ -152,7 +152,22 @@ percentages recompute.
    d100 ranges recompute over the rest (`utils/encounters.ts entryFits`). Remembered on the campaign as
    `encounter_conditions` (DM write, rules test). Live-checked on the rules emulator: Night → Pidgey/Hoothoot/Rattata
    40/40/20, Day+Sun → Pidgey/Ledyba/Rattata 50/25/25; screens `conditions-{editor,table}-1400.png`.
-5. Importing a real region.
+5. Importing a real region. **DONE (2026-10-29, 4cd7dde).** `scripts/build-region-imports.mjs` (GAMES table: add a game
+   by its categories, catch template, game column and time columns) reads Bulbapedia's location pages (cached in
+   `$TMPDIR/bulba-cache`, shared with build-habitats, ≥1.1 s apart, its User-Agent) and writes
+   `src/engine/data/regions/<game>.json` (CC BY-NC-SA 2.5 `_meta`) + `index.json` (the app's game list) +
+   `DOCS/encounters/region-import-report.md` (rows never guessed: gifts, trades, fossils, one '?' weight). Built:
+   FireRed (Kanto + Sevii, 69 locations / 292 sections), Platinum (Sinnoh, 63 / 443), Scarlet (Paldea, 31 / 173 biome
+   sections). Cold-cache cost: 30 API requests (+4 manual probe requests while writing it); the Paldea pages came from the
+   habitat import's cache. Species = PokéAPI slugs by dex number; form labels pick PokéAPI form rows (Paldean Wooper,
+   Tauros breeds, Basculin stripes, Toxtricity, Lycanroc, Oricorio...), cosmetic-only forms (flower colours, Shellos seas,
+   female Pyroar) are the species itself, anything else is reported. Time-of-day columns → `conditions.time` + per-time
+   `timeWeights` (Gen IV day = day + evening); duplicate rows in one table merge. App: Encounters > 'Import region'
+   (`organisms/encounters/ImportRegionDialog`, `utils/regionImport.ts`, each file its own lazy chunk via
+   `import.meta.glob`), one region doc + its locations in batches (`createRegionWithLocations`). Party-level campaigns get
+   relative levels offset from each section's median. Live-checked: Platinum Route 201 Grass reads morning
+   Starly/Bidoof/Kricketot 50/40/10, day 50/50, night 50/40/10 (Bidoof first), as in the game. Screens
+   `import-region-dialog-1400.png`, `import-route201-day-1400.png`.
 6. Templates.
 7. A player area map: "Pokémon found here" for locations the party has visited, behind a campaign toggle (default off). A Pokémon caught or seen in a section counts as seen there.
 
