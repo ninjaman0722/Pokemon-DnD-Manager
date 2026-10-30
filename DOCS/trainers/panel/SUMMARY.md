@@ -84,7 +84,7 @@ proposal, don't work in today's engine as written.** The fixes are small and wel
    - **Scope:** `once` today means once *per Pokémon*, so a trainer's "once per battle" fires six times. It needs
      `once: 'trainer' | 'pokemon' | 'switch'`.
    - **Passive rules:** `once` is ignored on passive rules, so a "survive one KO" survives every KO.
-   - **⚠ A real bug in today's engine:** `claimOnce` runs **before** a rule's conditions are checked
+   - **FIXED (2026-10-30):** a real bug in today's engine: `claimOnce` runs **before** a rule's conditions are checked
      (`RuleEvaluator.ts:479`, verified). A once-rule with a condition ("once, when HP ≤ 50%") is used up by the first
      hit even when the condition fails, so it never fires. This affects homebrew abilities written that way now, not
      only classes. Worth fixing on its own.
@@ -128,7 +128,7 @@ proposal, don't work in today's engine as written.** The fixes are small and wel
 
 ## 5. Suggested next steps
 
-1. Fix the `claimOnce` ordering bug now. It's a real engine bug, independent of classes.
+1. ~~Fix the `claimOnce` ordering bug.~~ Done: `evaluateOwnedRule` in RuleEvaluator.ts, test in OncePerBattle.test.ts.
 2. Kendon answers §4.
 3. Build the engine pieces from §3. They're needed by any version of this design.
 4. Write the 12 classes as data entries, one at a time, each with a test, starting with the four everyone agrees on:
