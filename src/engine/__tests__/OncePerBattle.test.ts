@@ -27,4 +27,21 @@ describe('once-per-battle entry boosts (PS swordBoost / shieldBoost)', () => {
     expect(enterTwice(mon({ ability_id: 'hb', custom_ability: rule(true) }), 'speed')).toEqual([1, 0]);
     expect(enterTwice(mon({ ability_id: 'hb', custom_ability: rule(false) }), 'speed')).toEqual([1, 1]);
   });
+
+  it('a once rule with a condition is only used up when the condition passes', () => {
+    // "Once, on entry at half HP or less": entering at full HP must not spend it
+    const custom = { id: 'hb', name: 'Hb', triggers: [{ event: { id: 'on_enter_field' }, once: true,
+      conditions: [{ id: 'check_hp_percent', parameters: { target: 'self', operator: 'Less Than or Equal To', threshold: 50 } }],
+      actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: 'Speed', stages: 1 } }] }] };
+    const c = mon({ ability_id: 'hb', custom_ability: custom });
+    const enter = (hp: number) => {
+      c.current_hp = hp;
+      handleEntryFieldResolution(c, [c], { field_effects: {} }, {}, {}, {}, []);
+      const s = c.stat_stages.speed ?? 0;
+      revertCombatantState(c);
+      c.stat_stages = {};
+      return s;
+    };
+    expect([enter(100), enter(40), enter(40)]).toEqual([0, 1, 0]);
+  });
 });

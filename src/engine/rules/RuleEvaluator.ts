@@ -404,16 +404,25 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
   }
 }
 
-/** Whether a once-per-battle rule may still run for `owner`; marks it used. Rules are keyed by a hash of their content. */
-function claimOnce(rule: Rule, owner: any): boolean {
-  if (!rule.once) return true;
+/** A once-per-battle rule's key: a hash of its content. */
+function onceKey(rule: Rule): string {
   let hash = 0;
   for (const ch of JSON.stringify(rule)) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
-  const key = hash.toString(36);
+  return hash.toString(36);
+}
+
+/**
+ * Runs an owned rule. A once-per-battle rule is only used up when its conditions pass, so "once, when HP drops to half"
+ * isn't spent by an earlier hit that left HP above half. Conditions are checked once (a roll prompt isn't asked twice).
+ */
+function evaluateOwnedRule(rule: Rule, owner: any, context: EvaluationContext): RuleExecutionResult | null {
+  if (!rule.once) return evaluateRuleBlock(rule, owner, context);
+  const key = onceKey(rule);
   owner.once_rules_fired = owner.once_rules_fired || [];
-  if (owner.once_rules_fired.includes(key)) return false;
+  if (owner.once_rules_fired.includes(key)) return null;
+  if (!evaluateAllConditions(rule.conditions, owner, context)) return null;
   owner.once_rules_fired.push(key);
-  return true;
+  return evaluateRuleBlock({ ...rule, conditions: [] }, owner, context);
 }
 
 /** Rules a combatant brings to a broadcast: ability, held item, trainer perks. */
@@ -476,8 +485,8 @@ export function broadcastBattleEvent(
     for (const rule of ownedRules(combatant, ignored)) {
       if (rule.event?.id !== eventName || !ownsEventRule(rule, combatant, eventName, fullContext)) continue;
       if (!checkEventParameters(rule.event, fullContext, combatant)) continue;
-      if (!claimOnce(rule, combatant)) continue;
-      results.push(evaluateRuleBlock(rule, combatant, { ...fullContext, ownedRule: true }));
+      const res = evaluateOwnedRule(rule, combatant, { ...fullContext, ownedRule: true });
+      if (res) results.push(res);
     }
   }
 
@@ -532,8 +541,9 @@ export function runRules(eventId: string, rules: Rule[] | undefined, context: Re
   const before = new Map(combatants.map(c => [c, snapshot(c)]));
 
   for (const rule of matching) {
-    if (!checkEventParameters(rule.event, ctx, owner) || !claimOnce(rule, owner)) continue;
-    const res = evaluateRuleBlock(rule, owner, ctx);
+    if (!checkEventParameters(rule.event, ctx, owner)) continue;
+    const res = evaluateOwnedRule(rule, owner, ctx);
+    if (!res) continue;
     applyRuleResult(res, { ...ctx.battleEngine, session: ctx.session, move: ctx.move }, ctx.attacker, ctx.target);
     out.logs.push(...res.badges);
     if (res.skipTurn) out.skipTurn = true;
