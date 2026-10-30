@@ -168,7 +168,14 @@ percentages recompute.
    relative levels offset from each section's median. Live-checked: Platinum Route 201 Grass reads morning
    Starly/Bidoof/Kricketot 50/40/10, day 50/50, night 50/40/10 (Bidoof first), as in the game. Screens
    `import-region-dialog-1400.png`, `import-route201-day-1400.png`.
-6. Templates.
+6. Templates. **DONE (2026-10-29, b47208e).** Region rows have 'Save as template' (bookmark icon): the region's locations
+   and sections, one doc at `users/{uid}/region_templates/{id}` {name, created_at, locations[]} (`firebase/regionTemplates.ts`,
+   refused over 900 KB). 'Start from template' (`organisms/encounters/RegionTemplatesDialog`) lists the DM's templates
+   with Start / Delete and copies one into the campaign as a new region. firestore.rules: owner-only read/write (nested
+   under `users/{userId}`; rules test: owner yes, another player / another DM no). Bans: a Wild-banned species copied in
+   stays in the pool, tagged 'Hidden in this campaign', and the encounter table leaves it out ("N Pokémon hidden in this
+   campaign"). Live-checked on the emulator: Johto saved, started in a second campaign with Hoothoot Wild-banned → pool
+   tag shown, night table Pidgey 67 / Rattata 33. Screens `templates-dialog-1400.png`, `template-hidden-in-campaign-1400.png`.
 7. A player area map: "Pokémon found here" for locations the party has visited, behind a campaign toggle (default off). A Pokémon caught or seen in a section counts as seen there.
 
 ## 7. Kendon's answers (2026-10-28)
