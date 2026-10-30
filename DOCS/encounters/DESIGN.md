@@ -176,7 +176,22 @@ percentages recompute.
    stays in the pool, tagged 'Hidden in this campaign', and the encounter table leaves it out ("N Pokémon hidden in this
    campaign"). Live-checked on the emulator: Johto saved, started in a second campaign with Hoothoot Wild-banned → pool
    tag shown, night table Pidgey 67 / Rattata 33. Screens `templates-dialog-1400.png`, `template-hidden-in-campaign-1400.png`.
-7. A player area map: "Pokémon found here" for locations the party has visited, behind a campaign toggle (default off). A Pokémon caught or seen in a section counts as seen there.
+7. A player area map: "Pokémon found here" for locations the party has visited, behind a campaign toggle (default off). A Pokémon caught or seen in a section counts as seen there. **DONE (2026-10-29,
+   0eb2cad + 351e562).** Campaign Settings > 'Player area map' (`player_area_map`, default off). Storage: one
+   player-readable doc per location, `campaigns/{id}/area_map/{locationId}` {region_id, region_name, location_name, order,
+   visited, seen{}, caught{}} (`firebase/areaMap.ts`); the pools are never copied there. Written by the DM only: the pin
+   button on a location row marks it visited (or not; the row then says 'Visited'); Start battle from a section marks
+   the location visited and the species seen (`recordAreaSeen`) and hands the area to Battle Setup, which stores it on
+   the session as `encounter_area`; 'Caught it' in that battle records the species caught there (`recordAreaCaught`).
+   Players: a map button in their campaign header (only while the toggle is on) opens `/trainer/:roomId/areas`
+   (`pages/AreaMap.tsx`): visited locations by region, each with 'Pokémon found here' (seen or caught, Caught tagged),
+   Bulbapedia credit. firestore.rules: `area_map` is excluded from the generic subcollection read; a campaign player
+   reads a doc only if the toggle is on AND the doc is visited (queries must filter `visited == true`); only the DM
+   writes; `regions` stay DM-only (rules tests). Live-checked on the emulator with both accounts: toggle on, Route 201
+   marked visited, Hoothoot battle started on Route 30 → the player's Areas list both (Hoothoot under Route 30), the
+   player's reads of `regions`, an unfiltered `area_map` list and an `area_map` write are denied; toggle off → reads
+   denied and the page says so. Screens `area-map-{setting,dm-visited,player,player-header}-1400.png`, `area-map-player-390.png`.
+   Not live-checked: the catch path (needs a full wild battle; covered by `DMBattleCatch.test.tsx`).
 
 ## 7. Kendon's answers (2026-10-28)
 

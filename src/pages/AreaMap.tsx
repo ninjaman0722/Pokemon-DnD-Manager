@@ -25,7 +25,8 @@ const AreaMap: React.FC = () => {
   // The rules let a player read only visited docs, so the query must say so
   const { data: docs } = useFirebaseCollection<AreaMapDoc>(on ? areaMapPath(roomId) : `campaigns/${roomId || '___none___'}/___off___`,
     undefined, { field: 'visited', operator: '==', value: true });
-  const regions = useMemo(() => areasByRegion(docs), [docs]);
+  // Turned off mid-session: the listener's last docs must not linger (the rules now deny the read)
+  const regions = useMemo(() => (on ? areasByRegion(docs) : []), [docs, on]);
 
   return (
     <main className="max-w-6xl mx-auto px-4 md:px-6 pt-6 pb-12 flex flex-col gap-4">
