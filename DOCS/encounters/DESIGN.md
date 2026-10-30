@@ -145,7 +145,13 @@ percentages recompute.
    `wildOpponent`, built by `utils/wildPokemon.ts createWildPokemon` (the Add wild opponent choices, shared with
    AddPokemonModal), party trainers preselected. Credit: `molecules/BulbapediaCredit` (Settings > Credits, page footer,
    editor, table). Screens: `DOCS/design/screens/rollout/encounters/`.
-4. Optional conditions.
+4. Optional conditions. **DONE (2026-10-29, 745e9be).** Per entry `conditions {time[], weather[], season[]}` (empty =
+   any), set in the section editor's per-entry panel (time morning/day/evening/night; weather = `hooks/useWeatherOptions`,
+   the app's list plus homebrew weathers, shared with Trainer Manager; season spring..winter). The encounter table has a
+   'Current conditions' bar (time, weather, season); entries that don't fit are hidden ("N Pokémon hidden") and the % and
+   d100 ranges recompute over the rest (`utils/encounters.ts entryFits`). Remembered on the campaign as
+   `encounter_conditions` (DM write, rules test). Live-checked on the rules emulator: Night → Pidgey/Hoothoot/Rattata
+   40/40/20, Day+Sun → Pidgey/Ledyba/Rattata 50/25/25; screens `conditions-{editor,table}-1400.png`.
 5. Importing a real region.
 6. Templates.
 7. A player area map: "Pokémon found here" for locations the party has visited, behind a campaign toggle (default off). A Pokémon caught or seen in a section counts as seen there.
