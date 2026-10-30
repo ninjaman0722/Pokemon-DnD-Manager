@@ -104,7 +104,7 @@ percentages recompute.
 - [x] 1. Data model: `regions/{id}` + `regions/{id}/locations/{id}` (sections inline), rarity weights in Campaign Settings, default rarity (catch rate + legendary, `spawnRarities` wins), rules DM-only (377afe6)
 - [x] 2. Encounters page `/dm/encounters?campaignId=` with create / rename / reorder / delete at every level, DM nav tab (cc4f5c7)
 - [x] 3. Section editor (habitats → species list, untick, outside search, overrides, Refresh from habitats) (ac9a13f)
-- [x] 3b. Section editor reworked: filters (habitats, generation, regional Pokédex, type, rarity, name) find candidates, the pool holds only what the DM adds (Add / Add all shown), no auto-fill
+- [x] 3b. Section editor reworked: filters (habitats, generation, regional Pokédex, type, rarity, name) find candidates, the pool holds only what the DM adds (Add / Add all shown), no auto-fill (642e790); live-checked on the rules emulator (Grassland + Gen 1, 6 added, Starly by search, table rolled), screens `section-editor-{1280,pool-1280,390}.png`
 - [x] 4. Running an encounter (% table, d100 ranges, pick / Pick another, level + Shiny, Start battle, discovery) (1f94a83)
 - [x] 5. Bulbapedia credit (Settings > Credits, Encounters footer) (a0d9eb8)
 - [x] 6. Live check against the rules emulator, phone/desktop fixes, phase 3 marked done
